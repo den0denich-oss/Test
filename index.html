@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Мой Python Код</title>
+    
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css" rel="stylesheet" />
+    
+    <style>
+        :root {
+            --bg-gradient: linear-gradient(135deg, #0f172a 0%, #1e1b4b 50%, #2e1065 100%);
+            --glass-bg: rgba(255, 255, 255, 0.03);
+            --glass-border: rgba(255, 255, 255, 0.08);
+            --text-main: #f8fafc;
+            --accent: #8b5cf6;
+            --accent-hover: #a78bfa;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Roboto, sans-serif;
+        }
+
+        body {
+            background: var(--bg-gradient);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: var(--text-main);
+            padding: 20px;
+            overflow: hidden;
+        }
+
+        /* Эффект жидкого стекла на фоне */
+        .blob {
+            position: absolute;
+            width: 400px;
+            height: 400px;
+            background: linear-gradient(180deg, rgba(139, 92, 246, 0.15) 0%, rgba(236, 72, 153, 0.15) 100%);
+            border-radius: 50%;
+            filter: blur(100px);
+            z-index: 0;
+            animation: float 12s infinite alternate ease-in-out;
+        }
+        .blob-1 { top: -10%; left: 10%; }
+        .blob-2 { bottom: -10%; right: 10%; animation-delay: -6s; }
+
+        @keyframes float {
+            0% { transform: translateY(0) scale(1); }
+            100% { transform: translateY(40px) scale(1.05); }
+        }
+
+        .container {
+            position: relative;
+            z-index: 1;
+            width: 100%;
+            max-width: 900px;
+            background: var(--glass-bg);
+            backdrop-filter: blur(25px);
+            -webkit-backdrop-filter: blur(25px);
+            border: 1px solid var(--glass-border);
+            border-radius: 24px;
+            padding: 30px;
+            box-shadow: 0 30px 60px rgba(0, 0, 0, 0.4),
+                        inset 0 1px 0 rgba(255, 255, 255, 0.1);
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            gap: 15px;
+        }
+
+        h1 {
+            font-size: 1.5rem;
+            font-weight: 600;
+            background: linear-gradient(90deg, #fff, #a78bfa);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        /* Кнопка скопировать */
+        .btn-copy {
+            background: var(--accent);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 10px;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: transform 0.2s, background 0.2s;
+            box-shadow: 0 4px 12px rgba(139, 92, 246, 0.3);
+        }
+
+        .btn-copy:hover {
+            background: var(--accent-hover);
+            transform: translateY(-2px);
+        }
+
+        .btn-copy:active {
+            transform: translateY(0);
+        }
+
+        /* Кастомизация окна с кодом */
+        .code-window {
+            position: relative;
+            border-radius: 14px;
+            overflow: hidden;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+        }
+
+        /* Перебиваем дефолтные стили Prism */
+        pre[class*="language-"] {
+            margin: 0 !important;
+            padding: 25px !important;
+            background: rgba(15, 23, 42, 0.75) !important;
+            max-height: 550px;
+            overflow: auto;
+        }
+
+        code[class*="language-"] {
+            font-family: 'Fira Code', 'Courier New', monospace !important;
+            font-size: 0.95rem !important;
+            line-height: 1.6 !important;
+        }
+
+        /* Скроллбар */
+        pre::-webkit-scrollbar {
+            width: 10px;
+            height: 10px;
+        }
+        pre::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        pre::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 5px;
+        }
+        pre::-webkit-scrollbar-thumb:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        /* Всплывашка "Скопировано" */
+        .toast {
+            position: fixed;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%) translateY(100px);
+            background: #10b981;
+            color: white;
+            padding: 12px 28px;
+            border-radius: 12px;
+            font-weight: 500;
+            box-shadow: 0 10px 25px rgba(16, 185, 129, 0.4);
+            opacity: 0;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            z-index: 10;
+        }
+
+        .toast.show {
+            transform: translateX(-50%) translateY(0);
+            opacity: 1;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="blob blob-1"></div>
+    <div class="blob blob-2"></div>
+
+    <div class="container">
+        <div class="header">
+            <h1>Python Скрипт</h1>
+            <button class="btn-copy" onclick="copyCode()">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+                <span>Скопировать код</span>
+            </button>
+        </div>
+
+        <div class="code-window">
+<pre><code class="language-python">import cv2
+import numpy as np
+import pyautogui
+import mss
+import time
+import threading
+
+# ========== НАСТРОЙКИ ==========
+SCREEN_REGION = None  # None = весь экран, или (left, top, width, height)
+
+# Жёлтые/оранжевые монеты (обычные)
+COIN_COLOR_MIN = np.array([15, 100, 100])
+COIN_COLOR_MAX = np.array([35, 255, 255])
+
+# Синие токены $MAJOR
+MAJOR_COLOR_MIN = np.array([100, 150, 150])
+MAJOR_COLOR_MAX = np.array([130, 255, 255])
+
+# Коричневый мешочек (HSV)
+BAG_COLOR_MIN = np.array([10, 50, 50])
+BAG_COLOR_MAX = np.array([30, 200, 200])
+
+BASKET_SPEED = 0.08
+SENSITIVITY = 5
+# =================================
+
+def get_screen():
+    """Делает скриншот экрана"""
+    with mss.mss() as sct:
+        if SCREEN_REGION:
+            region = {
+                'left': SCREEN_REGION[0],
+                'top': SCREEN_REGION[1],
+                'width': SCREEN_REGION[2],
+                'height': SCREEN_REGION[3]
+            }
+        else:
+            monitor = sct.monitors[0]
+            region = monitor
+        
+        screenshot = sct.grab(region)
+        img = np.array(screenshot)
+        img = cv2.cvtColor(img, cv2.COLOR_BGRA2BGR)
+        return img, region
+
+def find_bag(img):
+    """Находит мешочек (корзину)"""
+    hsv = cv2.cvtColor(img, cv2.COLOR_BGR2HSV)
+    mask = cv2.inRange(hsv, BAG_COLOR_MIN, BAG_COLOR_MAX)
+        kernel = np.ones((7, 7), np.uint8)
+    mask = cv2.morphologyEx(mask, cv2.MORPH_CLOSE, kernel)
+    
+    contours, _ = cv2.findContours(mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+    
+    bags = []
+    screen_height = img.shape[0]
+    screen_width = img.shape[1]
+    
+    for cnt in contours:
+        area = cv2.contourArea(cnt)
+        if area < 2000:  # Мешочек большой
+            continue
+        
+        x, y, w, h = cv2.boundingRect(cnt)
+        
+        # Мешочек в нижней части экрана
+        if y > screen_height * 0.6:
+            center_x = x + w // 2
+            center_y = y + h // 2
+            bags.append({
+                'x': center_x,
+                'y': center_y,
+                'width': w,
+                'height': h
+            })
+    
+    # Возвращаем самый большой мешочек
+    if bags:
+        bags.sort(key=lambda b: b['width'] * b['height'], reverse=True)
+        return bags[0]
+    return None
+
+def find_objects(img, color_min, color_max, min_area=300):
+    """Находит объекты по цвету"""
+    hsv = cv2.cvtColor(img, cv2.COLOR_BGR2HSV)
+    mask = cv2.inRange(hsv, color_min, color_max)
+    
+    kernel = np.ones((5, 5), np.uint8)
+    mask = cv2.morphologyEx(mask, cv2.MORPH_CLOSE, kernel)
+    mask = cv2.morphologyEx(mask, cv2.MORPH_OPEN, kernel)
+    
+    contours, _ = cv2.findContours(mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+    
+    objects = []
+    
+    for cnt in contours:
+        area = cv2.contourArea(cnt)
+        if area < min_area:
+            continue        
+        x, y, w, h = cv2.boundingRect(cnt)
+        aspect_ratio = float(w) / h if h > 0 else 0
+        
+        if 0.5 < aspect_ratio < 2.0:
+            center_x = x + w // 2
+            center_y = y + h // 2
+            
+            objects.append({
+                'x': center_x,
+                'y': center_y,
+                'area': area,
+                'type': 'major' if color_min[0] > 90 else 'coin'
+            })
+    
+    return objects
+
+def move_to_bag(bag_x, target_x, screen_width):
+    """Двигает корзину к цели относительно позиции мешочка"""
+    diff = target_x - bag_x
+    
+    if abs(diff) < SENSITIVITY * 10:
+        return
+    
+    presses = int(abs(diff) / 30)
+    presses = max(1, min(presses, 8))  # Увеличил макс. нажатий
+    
+    key = 'd' if diff > 0 else 'a'
+    
+    for _ in range(presses):
+        pyautogui.keyDown(key)
+        time.sleep(0.02)
+        pyautogui.keyUp(key)
+        time.sleep(0.01)
+
+def main():
+    print("🎮 Авто-ловля v3.0 запущена!")
+    print("🎯 Режим: слежение за мешочком + самая нижняя монета")
+    print("💛 Ловит: обычные монеты + 💙 $MAJOR токены")
+    print("⏸️  Нажмите 'p' для паузы")
+    print("⏹️  Нажмите 'q' для выхода")
+    print("⏳ Запуск через 3 секунды...")
+    
+    time.sleep(3)
+    
+    paused = False
+    running = True
+    major_count = 0
+    coin_count = 0
+    last_bag_pos = None    
+    def check_keys():
+        nonlocal paused, running
+        while running:
+            if cv2.waitKey(1) & 0xFF == ord('q'):
+                running = False
+            elif cv2.waitKey(1) & 0xFF == ord('p'):
+                paused = not paused
+                print("⏸️  Пауза" if paused else "▶️  Продолжение")
+            time.sleep(0.1)
+    
+    key_thread = threading.Thread(target=check_keys, daemon=True)
+    key_thread.start()
+    
+    while running:
+        if paused:
+            time.sleep(0.1)
+            continue
+        
+        try:
+            img, region = get_screen()
+            screen_width = region['width'] if isinstance(region, dict) else pyautogui.size()[0]
+            screen_height = img.shape[0]
+            
+            # 1. Находим мешочек
+            bag = find_bag(img)
+            
+            if bag:
+                last_bag_pos = bag['x']
+                print(f"🎒 Мешочек найден: x={bag['x']}, y={bag['y']}")
+            elif last_bag_pos:
+                print(f"⚠️  Мешочек не виден, используем последнюю позицию: x={last_bag_pos}")
+            else:
+                print("❌ Мешочек не найден, жду...")
+                time.sleep(0.5)
+                continue
+            
+            # 2. Ищем монеты
+            coins = find_objects(img, COIN_COLOR_MIN, COIN_COLOR_MAX)
+            majors = find_objects(img, MAJOR_COLOR_MIN, MAJOR_COLOR_MAX, min_area=400)
+            
+            all_objects = coins + majors
+            
+            if all_objects:
+                # Фильтруем только те, что выше мешочка
+                bag_y = bag['y'] if bag else screen_height * 0.8
+                
+                falling_objects = [
+                    obj for obj in all_objects 
+                    if obj['y'] < bag_y - 50  # Монета должна быть выше мешочка                ]
+                
+                if falling_objects:
+                    # Приоритет: $MAJOR, потом самая НИЖНЯЯ монета
+                    falling_objects.sort(key=lambda obj: (
+                        0 if obj['type'] == 'major' else 1,  # $MAJOR в приоритете
+                        obj['y']  # Самая нижняя (больший Y)
+                    ))
+                    
+                    target = falling_objects[0]
+                    
+                    if target['type'] == 'major':
+                        print(f"💙 $MAJOR в приоритете! x={target['x']}, y={target['y']}")
+                        major_count += 1
+                    else:
+                        print(f"💛 Самая нижняя монета: x={target['x']}, y={target['y']}")
+                        coin_count += 1
+                    
+                    # Двигаем мешочек к монете
+                    bag_x = bag['x'] if bag else last_bag_pos
+                    move_to_bag(bag_x, target['x'], screen_width)
+                    
+                    # Показываем сколько монет на экране
+                    if len(falling_objects) > 1:
+                        print(f"   📊 Падает монет: {len(falling_objects)} | "
+                              f"Поймано: 💛{coin_count} 💙{major_count}")
+                else:
+                    print("🔄 Нет падающих монет, жду...")
+            else:
+                print("🔄 Монет не видно, жду...")
+            
+        except Exception as e:
+            print(f"❌ Ошибка: {e}")
+            time.sleep(1)
+    
+    print(f"\n🛑 Скрипт остановлен")
+    print(f"📊 Итоги: 💛{coin_count} монет, 💙{major_count} $MAJOR токенов")
+
+if __name__ == "__main__":
+    main()
+</code></pre>
+        </div>
+    </div>
+
+    <div class="toast" id="toast">Код успешно скопирован!</div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-python.min.js"></script>
+
+    <script>
+        function copyCode() {
+            // Ищем элемент с кодом
+            const codeText = document.querySelector('code').innerText;
+            
+            navigator.clipboard.writeText(codeText)
+                .then(() => {
+                    const toast = document.getElementById('toast');
+                    toast.classList.add('show');
+                    setTimeout(() => {
+                        toast.classList.remove('show');
+                    }, 2000);
+                })
+                .catch(err => {
+                    console.error('Ошибка копирования: ', err);
+                });
+        }
+    </script>
+</body>
+</html>
